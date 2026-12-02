@@ -1964,7 +1964,7 @@ async function onPicked(d,tok){
 }
 
 /* ---------- new version check ---------- */
-const BUILD='2026-12-02-studio2';
+const BUILD='2026-12-02-studio3';
 let verWarned=false;
 async function checkVersion(){if(verWarned)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){verWarned=true;$('#vnote').hidden=false}}catch(e){}}
 /* ---------- learning from edits ---------- */
