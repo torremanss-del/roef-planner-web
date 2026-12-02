@@ -445,6 +445,9 @@ input[type=email],input[type=password]{width:100%;font-size:16px;padding:10px 12
 .stu-libac{display:flex;gap:4px;align-items:center}
 .stu-libac .ghost{height:30px;padding:0 10px;font-size:13px}
 .stu-libac em{font-size:12px;color:var(--ok);font-style:normal;font-weight:600}
+.stu-mood{display:block;margin-top:4px;width:100%;max-width:190px;font-size:12px!important;padding:3px 8px!important;border-radius:7px!important}
+.stu-ren{background:var(--surf2);border-radius:9px;padding:2px 10px 4px;margin:6px 0}
+.stu-ren .stu-row{flex-wrap:nowrap}.stu-ren input{flex:1}
 .stu-cur{background:var(--skyl);border-radius:9px;padding:8px 10px;margin:4px 0;font-size:13px}
 .stu-add{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:0 10px}
 .stu-add>summary{cursor:pointer;font-weight:600;font-size:14px;padding:9px 0}
@@ -2204,8 +2207,9 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);const m
 const STU_FMT={'9:16':[1080,1920],'4:5':[1080,1350],'1:1':[1080,1080]};
 const STU_FPS=30,STU_MAXB=45*1024*1024,STU_PREV=540;
 const STU_TXT={shadow:['#fff',''],black:['#fff','#000'],red:['#fff','#701F29'],white:['#000','#fff']};
+const STU_MOODS=['Calm & premium','Ride','Reveal','Playful'];
 const STU_LOOKS={natural:[0,0,0,0],warm:[4,6,8,22],crisp:[2,14,10,0],soft:[6,-10,-12,6],mono:[2,12,-100,0]};
-const ST={p:null,src:[],mus:null,lib:[],libState:'',logo:null,logoPath:'',sel:{seg:'',txt:''},t:0,play:null,hist:[],fut:[],last:0,changed:false,out:null,exp:null,key:'',open:{'sp-clip':true},hits:[],rect:null,pps:40,prev:null,del:''};
+const ST={p:null,src:[],mus:null,lib:[],libState:'',logo:null,logoPath:'',sel:{seg:'',txt:''},t:0,play:null,hist:[],fut:[],last:0,changed:false,out:null,exp:null,key:'',open:{'sp-clip':true},moodF:'',hits:[],rect:null,pps:40,prev:null,del:''};
 if(/[?&]stdebug\b/.test(location.search))window.__ST=ST;
 const stId=()=>Math.random().toString(36).slice(2,10);
 const stClamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2451,7 +2455,7 @@ async function stDelTrack(id){
   ST.lib=ST.lib.filter(r=>r.id!==id);if(ST.p.music.id===id)stChange(()=>{ST.p.music.id=''});else stRenderInsp();toast('Track removed')}
  catch(e){stMusicMsg("Couldn't remove the track.")}}
 async function stAddTrack(){
- const f=($('#s-mfile').files||[])[0],title=$('#s-mtitle').value.trim(),artist=$('#s-martist').value.trim(),src=$('#s-msrc').value.trim(),lic=$('#s-mlic').value.trim(),ok=$('#s-mok').checked;
+ const f=($('#s-mfile').files||[])[0],mood=(($('#s-mmood')||{}).value||'').trim().slice(0,60),title=$('#s-mtitle').value.trim(),artist=$('#s-martist').value.trim(),src=$('#s-msrc').value.trim(),lic=$('#s-mlic').value.trim(),ok=$('#s-mok').checked;
  const say=t=>{$('#s-maddst').textContent=t};
  if(!S.canWrite)return say('View only: ask Sam for edit access.');
  if(!f)return say('Choose an audio file (MP3, M4A or WAV).');
@@ -2467,7 +2471,7 @@ async function stAddTrack(){
   const type=f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'})[ext];
   const path=`music/${newId()}.${ext}`;
   const up=await sbc.storage.from('media').upload(path,f,{contentType:type,upsert:false});if(up.error)throw up.error;
-  const ins=await sbc.from('music').insert({title,artist,source_url:src,licence:lic,path,duration:buf.duration,bpm:Math.round(an.bpm*10)/10}).select().single();if(ins.error)throw ins.error;
+  const ins=await sbc.from('music').insert({title,artist,mood,source_url:src,licence:lic,path,duration:buf.duration,bpm:Math.round(an.bpm*10)/10}).select().single();if(ins.error)throw ins.error;
   ST.lib.unshift(ins.data);say('');await stSetTrack(ins.data,f,buf,an);toast('Track added to the library')}
  catch(e){say("Couldn't add the track. "+(/decode|Decod|EncodingError/i.test(String(e&&(e.name||e.message)))?'This browser could not read the file. Try an MP3.':'Try again.'))}
  finally{const b=$('#s-maddbtn');if(b)b.disabled=false}}
@@ -2725,13 +2729,30 @@ function stTextPanel(){
   <div class="stu-row"><button class="ghost" data-sact="tdel" type="button">Delete text</button></div>`:'';
  return stP('sp-text','Text',`<div class="stu-row"><button class="ghost" data-sact="tadd" type="button">Add text</button></div>${list}${ed}
   <p class="hint">Drag text in the preview to move it.${ST.p.fmt==='9:16'?' Tick <b>Show where the app buttons sit</b> and keep text out of the grey.':''} Keep it short: one line people read with the sound off.</p>`)}
+function stMoodList(){const used=[...new Set(ST.lib.map(r=>str(r.mood).trim()).filter(Boolean))];return [...new Set([...STU_MOODS.filter(x=>used.includes(x)),...used.sort((a,b)=>a.localeCompare(b)),...STU_MOODS])]}
+function stLibHTML(M,m){
+ if(!ST.lib.length)return '<p class="hint">No tracks yet. Add one below.</p>';
+ const cnt={};ST.lib.forEach(r=>{const k=str(r.mood).trim();cnt[k]=(cnt[k]||0)+1});
+ const moods=stMoodList().filter(x=>cnt[x]);if(ST.moodF&&ST.moodF!=='-'&&!cnt[ST.moodF])ST.moodF='';
+ const chips=`<div class="stu-chips" role="group" aria-label="Filter by mood"><button type="button" data-smoodf="" aria-pressed="${!ST.moodF}">All ${ST.lib.length}</button>${moods.map(x=>`<button type="button" data-smoodf="${esc(x)}" aria-pressed="${ST.moodF===x}">${esc(x)} ${cnt[x]}</button>`).join('')}${cnt['']?`<button type="button" data-smoodf="-" aria-pressed="${ST.moodF==='-'}">No mood ${cnt['']}</button>`:''}</div>`;
+ const ren=S.canWrite&&ST.moodF&&ST.moodF!=='-'?`<div class="stu-ren"><label class="f" for="s-moodren">Rename "${esc(ST.moodF)}" for all its tracks</label><div class="stu-row"><input type="text" id="s-moodren" maxlength="60" value="${esc(ST.moodF)}"><button class="ghost" data-sact="moodren" type="button">Rename</button></div></div>`:'';
+ const rows=ST.lib.filter(r=>!ST.moodF||(ST.moodF==='-'?!str(r.mood).trim():str(r.mood).trim()===ST.moodF));
+ const dl=`<datalist id="s-moodlist">${stMoodList().map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>`;
+ return chips+ren+dl+`<ul class="stu-lib">${rows.map(r=>`<li><button class="iconbtn sm" data-sprev="${r.id}" type="button" aria-label="${ST.prev&&ST.prev.id===r.id?'Stop':'Play'} ${esc(r.title)}">${ST.prev&&ST.prev.id===r.id?'■':'▶'}</button><span><b>${esc(r.title)}</b>${r.artist?` · ${esc(r.artist)}`:''}<small>${r.bpm?Math.round(r.bpm)+' BPM · ':''}${r.duration?stT(r.duration).replace(/\.\d$/,'')+' · ':''}${esc(String(r.licence||'').slice(0,48))}${safeUrl(r.drive_url)?` · <a href="${esc(r.drive_url)}" target="_blank" rel="noopener">Drive</a>`:''}</small>${S.canWrite?`<input class="stu-mood" type="text" list="s-moodlist" maxlength="60" data-smood="${r.id}" value="${esc(str(r.mood))}" placeholder="Add a mood" aria-label="Mood for ${esc(r.title)}">`:(str(r.mood)?`<small>${esc(r.mood)}</small>`:'')}</span><span class="stu-libac">${M.id===r.id&&m?'<em>In use</em>':`<button class="ghost" data-suse-track="${r.id}" type="button">Use</button>`}<button class="iconbtn sm" data-sdl-track="${r.id}" type="button" aria-label="Download ${esc(r.title)}" title="Download">↓</button>${S.canWrite?`<button class="iconbtn sm" data-sdel-track="${r.id}" type="button" aria-label="Remove ${esc(r.title)} from the library">${ST.del===r.id?'Sure?':'×'}</button>`:''}</span></li>`).join('')}</ul>${rows.length?'':'<p class="hint">No tracks with this mood.</p>'}`}
+async function stSetMood(id,v){const row=ST.lib.find(r=>r.id===id);if(!row||!S.canWrite)return;v=String(v||'').trim().slice(0,60);if(v===str(row.mood))return;
+ try{const {error}=await sbc.from('music').update({mood:v}).eq('id',id);if(error)throw error;row.mood=v;toast(v?'Mood saved':'Mood removed')}catch(e){stMusicMsg("Couldn't save the mood.")}stRenderInsp()}
+async function stRenameMood(){const old=ST.moodF,nv=String(($('#s-moodren')||{}).value||'').trim().slice(0,60);if(!S.canWrite||!old||old==='-'||!nv||nv===old)return;
+ try{const {error}=await sbc.from('music').update({mood:nv}).eq('mood',old);if(error)throw error;ST.lib.forEach(r=>{if(str(r.mood).trim()===old)r.mood=nv});ST.moodF=nv;toast('Mood renamed')}catch(e){stMusicMsg("Couldn't rename the mood.")}stRenderInsp()}
+async function stDlTrack(id){const row=ST.lib.find(r=>r.id===id);if(!row)return;stMusicMsg('Downloading…');
+ try{const blob=await stFetch(await stSigned(row.path));const ext=(String(row.path).match(/\.(mp3|m4a|aac|wav|ogg)$/i)||[,'mp3'])[1];const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${row.title}${row.artist?' - '+row.artist:''}.${ext}`.replace(/[\\/:*?"<>|]+/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);stMusicMsg('')}
+ catch(e){stMusicMsg("Couldn't download the track.")}}
 function stMusicPanel(){
  const M=ST.p.music,m=stM(),row=m&&m.row;
  let lib='';
  if(ST.libState==='offline')lib='<p class="hint">Sign in to use the music library.</p>';
  else if(ST.libState==='loading')lib='<p class="hint">Loading the library…</p>';
  else if(ST.libState==='error')lib='<p class="hint">Could not load the music library.</p>';
- else lib=ST.lib.length?`<ul class="stu-lib">${ST.lib.map(r=>`<li><button class="iconbtn sm" data-sprev="${r.id}" type="button" aria-label="${ST.prev&&ST.prev.id===r.id?'Stop':'Play'} ${esc(r.title)}">${ST.prev&&ST.prev.id===r.id?'■':'▶'}</button><span><b>${esc(r.title)}</b>${r.artist?` · ${esc(r.artist)}`:''}<small>${r.bpm?Math.round(r.bpm)+' BPM · ':''}${r.duration?stT(r.duration).replace(/\.\d$/,'')+' · ':''}${esc(String(r.licence||'').slice(0,60))}</small></span><span class="stu-libac">${M.id===r.id&&m?'<em>In use</em>':`<button class="ghost" data-suse-track="${r.id}" type="button">Use</button>`}${S.canWrite?`<button class="iconbtn sm" data-sdel-track="${r.id}" type="button" aria-label="Remove ${esc(r.title)} from the library">${ST.del===r.id?'Sure?':'×'}</button>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">No tracks yet. Add one below.</p>';
+ else lib=stLibHTML(M,m);
  const cur=row?`<div class="stu-cur"><b>${esc(row.title)}</b>${row.artist?` · ${esc(row.artist)}`:''}<small>${m.bpm?Math.round(m.bpm)+' BPM · ':''}Licence: ${esc(row.licence||'not noted')}${safeUrl(row.source_url)?` · <a href="${esc(row.source_url)}" target="_blank" rel="noopener">source</a>`:''}</small></div>
   ${stRange('Music volume','music.vol',M.vol,0,1,.01,'pct')}${stRange('Start in the song','music.off',M.off,0,Math.max(0,+(m.buf.duration-1).toFixed(1)),.05,'sec')}
   <div class="stu-row"><button class="ghost" data-sact="strong" type="button">Jump to the strongest part</button><button class="ghost" data-sact="nomusic" type="button">Remove music</button></div>
@@ -2743,6 +2764,7 @@ function stMusicPanel(){
    <label class="f" for="s-mtitle">Track name</label><input type="text" id="s-mtitle" maxlength="200">
    <label class="f" for="s-martist">Artist</label><input type="text" id="s-martist" maxlength="200">
    <label class="f" for="s-msrc">Link to the track page</label><input type="url" id="s-msrc" placeholder="https://" maxlength="1000">
+   <label class="f" for="s-mmood">Mood</label><input type="text" id="s-mmood" list="s-moodlist" maxlength="60" placeholder="e.g. Ride">
    <label class="f" for="s-mlic">What the licence says</label><input type="text" id="s-mlic" maxlength="1000" placeholder="e.g. Free for commercial use, no credit needed">
    <label class="chk"><input type="checkbox" id="s-mok"> I checked this licence allows ROEF business posts on Instagram, TikTok and Facebook</label>
    <div class="stu-row"><button class="primary" id="s-maddbtn" data-sact="addtrack" type="button">Add to the library</button></div><p class="hint" id="s-maddst" role="status"></p>
@@ -2872,13 +2894,15 @@ document.addEventListener('click',e=>{
  if(el=t.closest('[data-sprev]'))return stPreview(el.dataset.sprev);
  if(el=t.closest('[data-suse-track]'))return stUseTrack(el.dataset.suseTrack);
  if(el=t.closest('[data-sdel-track]'))return stDelTrack(el.dataset.sdelTrack);
+ if(el=t.closest('[data-sdl-track]'))return stDlTrack(el.dataset.sdlTrack);
+ if(el=t.closest('[data-smoodf]')){ST.moodF=el.dataset.smoodf;stRenderInsp();return}
  if(el=t.closest('[data-sout]')){const a=el.dataset.sout;if(a==='cancel'){if(ST.exp)ST.exp.cancel=true;return}if(a==='back'){const x=$('#s-exp');x.hidden=true;x.innerHTML='';return}if(a==='post')return stOutPost();if(a==='drive')return stOutDrive();return}
  if(t.closest('#s-dl')){ST.changed=false;return}
  if(el=t.closest('[data-sact]')){const a=el.dataset.sact;
   if(a==='split')return stSplit();if(a==='del')return stDelSeg();if(a==='dup')return stDupSeg();if(a==='left')return stMoveSeg(-1);if(a==='right')return stMoveSeg(1);
   if(a==='tadd')return stAddText();if(a==='tdel')return stDelText();
   if(a==='tfrom'||a==='tto'){const x=stSelTxt();if(!x)return;const v=+ST.t.toFixed(1);if(a==='tto'&&v<=(x.a||0))return toast('Move the playhead after the start first.');if(a==='tfrom'&&x.b!=null&&v>=x.b)return toast('Move the playhead before the end first.');stChange(()=>{x[a==='tfrom'?'a':'b']=v});return}
-  if(a==='auto')return stAuto();if(a==='snap')return stSnap();if(a==='strong')return stStrongest();if(a==='nomusic')return stNoMusic();if(a==='addtrack')return stAddTrack();return}
+  if(a==='auto')return stAuto();if(a==='snap')return stSnap();if(a==='strong')return stStrongest();if(a==='nomusic')return stNoMusic();if(a==='addtrack')return stAddTrack();if(a==='moodren')return stRenameMood();return}
  if(t.closest('#s-tlin')&&!t.closest('[data-sseg],[data-stxt]')){const r=$('#s-tlin').getBoundingClientRect();stSeekTo((e.clientX-r.left)/ST.pps)}});
 document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#ovstu'))return;if(el.dataset.b&&el.type!=='checkbox'&&el.tagName!=='SELECT')stBind(el,false)});
 document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.closest('#ovstu'))return;
@@ -2886,6 +2910,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.clo
  if(el.id==='s-logofile'){const f=(el.files||[])[0];el.value='';return stLogoUp(f)}
  if(el.id==='s-fmt'){const v=el.value;if(STU_FMT[v])stChange(()=>{ST.p.fmt=v});return}
  if(el.id==='s-safeon'){stSize();return}
+ if(el.dataset.smood)return stSetMood(el.dataset.smood,el.value);
  if(el.dataset.suse){const s=stSrc(el.dataset.suse);if(s)s.use=el.checked;stRenderInsp();return}
  if(el.dataset.b&&(el.type==='checkbox'||el.tagName==='SELECT'))stBind(el,true)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('stu-p'))ST.open[d.id]=d.open},true);
