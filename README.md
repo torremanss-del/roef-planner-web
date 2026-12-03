@@ -12,13 +12,6 @@ Five screens, built to work like Asana for social media.
 - **Results:** Kickstarter tracker (tracked links for the bio and story stickers, click counts by place and post, weekly sign-up count), CSV import, the Instagram + Facebook sync, results by pillar and format, Claude's learnings, and the hashtag/search phrase scores.
 - **Playbook:** the brand book (copy rules, do/don't, colours, type), the writing style sources, formats you repeat (templates), Claude's lessons from your edits, and tips.
 - **Posts:** each post has an owner, a stage, a date, platforms (Instagram, TikTok, Facebook), Claude writing (from an idea, a link, a screenshot or your own footage, or a template), photos and videos (upload or Google Drive), script and sound, caption and search, tasks ("Add the standard tasks" makes script, film, edit, check, post and results tasks with due dates counted back from the post date), results and a tracked link, "Make versions" for other formats, and comments with @tags.
-- **Studio (photo and video editor):** "Open the studio" in a post, or "Edit" on a photo or video. Made for a laptop in Chrome.
-  - Video: put clips and photos on a timeline, trim, split, reorder (drag), crop and zoom (drag in the preview, pinch to zoom), slow zoom on photos, text with start and end times, a look (brightness, contrast, colour, warmth, presets), the ROEF logo, and a guide showing where the app buttons sit on a Reel.
-  - Music: a shared library of free tracks the team saved (table `music`, files in `media/music/`), each with its source link, licence note and mood. Moods are free text: change a track's mood in its box, filter by mood, or rename a mood for all its tracks. Each track can be downloaded. The first 12 tracks (Mixkit, Stock Music Free License) are also in the ROEF Drive folder "ROEF Music (free tracks for the studio)" with a sheet listing each licence. Music volume, start in the song, fades, "Jump to the strongest part", and the volume of the clips' own sound.
-  - Auto edit on the beat: the planner finds the beat of the track (in the browser, no paid service) and cuts the clips on it. Pace fast / medium / slow, length 10 to 60 s. "Snap my cuts to the beat" for a hand-made edit.
-  - Photo: one photo (or one frame of a video) cropped to 4:5, 1:1 or 9:16 with the same text, look and logo.
-  - Export: MP4 (H.264, 1080×1920 for Reels, 30 fps, under 45 MB) or JPG, made in the browser. Then "Add to this post", "Save to the ROEF Drive folder" (asks once which folder) and/or "Download". Undo / redo with Ctrl+Z, Space plays.
-  - Limits: no speech captions, no trending app sounds (export with the music off and add the sound in Instagram or TikTok). Chrome or Edge on Mac or Windows gives AAC sound; other browsers fall back to Opus sound or can't export video, and the studio says so.
 - **Tasks** (table `tasks`, members only, live): per post or on their own, with a person, a due date and notes.
 - **Email alerts:** an email when someone tags you or gives you a task, and a Monday overview (your tasks this week, what's planned, last week's best post, clicks and new ideas). Everyone can turn their own emails off in Settings. Needs the free Google mailer, see setup.
 - **Writing in ROEF's voice:** every Claude request includes the brand book (`settings.brandBook`), the brand brain (facts and the never-mention list, which wins when the two disagree), Kim's voice samples, the captions you actually posted (from the sync), and lessons from the team's edits. English only.
@@ -34,7 +27,6 @@ Five screens, built to work like Asana for social media.
 | File | What it is |
 |---|---|
 | `index.html` | **The website.** Login, data and storage through Supabase; Claude through a Supabase Edge Function. |
-| `vendor/mp4-muxer.js` | MP4 file writer for the studio export ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2, MIT licence in `vendor/mp4-muxer.LICENSE`). Loaded only when the studio opens. |
 
 This repo is public. Keep private details (brand rules, plans, prices) in the database's brand brain, never in the code.
 
@@ -42,9 +34,9 @@ This repo is public. Keep private details (brand rules, plans, prices) in the da
 
 | Piece | Where |
 |---|---|
-| Database | Supabase project `roef-planner` (ref `vxrwoibtoobyksdkldod`): `posts` and `settings` (JSON per row), `tasks`, `creators`, `comments`, `edit_log`, `social_stats`, `clicks`, `music` |
+| Database | Supabase project `roef-planner` (ref `vxrwoibtoobyksdkldod`): `posts` and `settings` (JSON per row), `tasks`, `creators`, `comments`, `edit_log`, `social_stats`, `clicks` |
 | Who can use it | Table `allowed_users` (login emails). Every table, file and the Claude function checks it |
-| Photos, videos, music | Private storage bucket `media`, 50 MB per file (images, MP4/MOV/WebM, MP3/M4A/WAV/AAC/OGG). The studio logo path is `settings.logoPath`, the Drive folder for finished edits `settings.gExportFolder` |
+| Photos and videos | Private storage bucket `media`, 50 MB per file |
 | Live sync | Supabase Realtime on `posts`, `settings`, `comments`, `tasks` and `creators` |
 | Email alerts | Database triggers on `comments` and `tasks` call the `notify` Edge Function; cron `roef-monday-digest` (Monday 08:30 UTC) sends the overview. Mail goes out through a Google Apps Script web app (secrets `MAIL_HOOK_URL`, `MAIL_HOOK_SECRET`) |
 | Tracked links | Edge Function `go` (public), clicks in table `clicks` |
