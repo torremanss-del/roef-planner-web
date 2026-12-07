@@ -353,6 +353,9 @@ input[type=email],input[type=password]{width:100%;font-size:16px;padding:10px 12
  .tabs{width:100%;justify-content:space-between}
  .tabs button{padding:0 8px;font-size:14px}
 }
+.syncalert{border:2px solid var(--red);background:#FBEFEF;margin-bottom:16px}
+.syncalert h3{color:var(--red);margin:0 0 6px}
+.syncalert ul{margin:0;padding-left:18px}.syncalert li{margin:6px 0;line-height:1.45}
 </style>
 </head>
 <body>
@@ -529,7 +532,7 @@ input[type=email],input[type=password]{width:100%;font-size:16px;padding:10px 12
       <details class="esec" id="e-ressec">
         <summary>Results and links</summary>
         <div class="seo" id="e-results">
-          <p class="hint">Instagram and Facebook numbers fill in by themselves every morning. Add TikTok numbers here, or import a CSV on Results.</p>
+          <p class="hint">Instagram and Facebook numbers fill in by themselves every 6 hours. Add TikTok numbers here, or drop the weekly TikTok file on Results.</p>
           <div class="g2">
             <div><label class="f" for="e-lig">Instagram post link</label><input type="url" id="e-lig" placeholder="https://www.instagram.com/reel/…"></div>
             <div><label class="f" for="e-ltt">TikTok post link</label><input type="url" id="e-ltt" placeholder="https://www.tiktok.com/@byroef/video/…"></div>
@@ -828,6 +831,32 @@ function readyCard(p,mode){const c=pil(p.pillar);const m=Array.isArray(p.media)?
  ${mode==='results'?`<div class="btnrow"><button class="primary" type="button" data-id="${esc(p.id)}">Add results</button></div>`:''}
  </article>`}
 /* ---------- import results from a CSV file ---------- */
+async function inflateRaw(u8){const ds=new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer())}
+async function unzipEntries(buf,want){
+ const b=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder(),out={};let e=-1;
+ for(let i=b.length-22;i>=Math.max(0,b.length-66000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('notzip');
+ let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true);
+ for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  const name=td.decode(b.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!want(name))continue;
+  const start=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true),data=b.subarray(start,start+csize);
+  out[name]=method===0?data:method===8?await inflateRaw(data):null}
+ return out}
+async function readXLSX(buf){
+ const files=await unzipEntries(buf,n=>/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
+ const td=new TextDecoder(),xml=k=>files[k]?new DOMParser().parseFromString(td.decode(files[k]),'application/xml'):null,tags=(el,t)=>[...el.getElementsByTagNameNS('*',t)];
+ const ss=[],sx=xml('xl/sharedStrings.xml');if(sx)for(const si of tags(sx,'si'))ss.push(tags(si,'t').map(x=>x.textContent).join(''));
+ const sheets=Object.keys(files).filter(k=>/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/(\d+)\.xml$/)[1])-parseInt(b.match(/(\d+)\.xml$/)[1]));
+ if(!sheets.length)throw new Error('nosheet');
+ const col=r=>{const m=String(r||'').match(/^([A-Z]+)/);if(!m)return -1;let n=0;for(const ch of m[1])n=n*26+ch.charCodeAt(0)-64;return n-1};
+ const rows=[];
+ for(const row of tags(xml(sheets[0]),'row')){const arr=[];let i=0;
+  for(const c of tags(row,'c')){const ci=col(c.getAttribute('r')),idx=ci>=0?ci:i,t=c.getAttribute('t'),v0=tags(c,'v')[0];
+   arr[idx]=t==='s'?(v0?ss[+v0.textContent]??'':''):t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):(v0?v0.textContent:'');i=idx+1}
+  for(let k=0;k<arr.length;k++)if(arr[k]==null)arr[k]='';
+  if(arr.some(x=>String(x).trim()))rows.push(arr)}
+ return rows}
 let IMP=null;
 const IMP_COLS={
  views:['views','total views','video views','plays','weergaven','afspelingen','totaal aantal weergaven','videoweergaven','impressions','vertoningen'],
@@ -886,6 +915,7 @@ function parseNum(s,dec){s=String(s??'').trim();if(!s||s==='-'||/^n\/?a$/i.test(
   return dec&&!m[2]?Math.round(v*10)/10:Math.round(v)}
  const v=parseInt(n.replace(/[.,]/g,''),10);return isNaN(v)?undefined:v}
 function parseDT(s){s=String(s||'').trim();if(!s)return '';let m;
+ if(/^\d{5}(\.\d+)?$/.test(s)&&+s>30000&&+s<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(+s*864e5));return key(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return key(new Date(+m[1],+m[2]-1,+m[3]));
  if(m=s.match(/^(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2,4})/)){const a=+m[1],b=+m[3];let y=+m[4],d,mo;if(y<100)y+=2000;
   if(m[2]==='/'){mo=a;d=b;if(a>12){d=a;mo=b}}else{d=a;mo=b;if(b>12){mo=a;d=b}}
@@ -943,20 +973,20 @@ function impMatch(){
   return top});
  const taken={};
  cands.forEach((c,i)=>{if(!c)return;const k=c.id+'|'+IMP.rows[i].plat;const j=taken[k];if(j==null||cands[j].s<c.s)taken[k]=i});
- IMP.rows.forEach((r,i)=>{const c=cands[i];const ok=!!c&&taken[c.id+'|'+r.plat]===i;r.match=ok?c.id:'';r.how=ok?c.how:''})}
-const IMP_HOW={link:'same link',caption:'caption matches',day:'same day, check it',manual:'picked by you'};
+ IMP.rows.forEach((r,i)=>{const c=cands[i];const ok=!!c&&taken[c.id+'|'+r.plat]===i;r.match=ok?c.id:(r.date&&(r.caption||r.link)?'__new':'');r.how=ok?c.how:(r.match?'new':'')})}
+const IMP_HOW={link:'same link',caption:'caption matches',day:'same day, check it',manual:'picked by you',new:'no card yet, makes one'};
 function impCard(){
  const st=S.settings||{};
  const last=st.csvImportAt?`<p class="small" style="margin:10px 0 0">Last import ${esc(new Date(st.csvImportAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}: ${esc(st.csvImportSummary||'')}</p>`:'';
  const help=`<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Where do I get the file?</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">
 <li><b>Instagram and Facebook:</b> Meta Business Suite → Insights → Content → Export data → CSV. If it asks, export Instagram and Facebook as two files.</li>
-<li><b>TikTok:</b> if TikTok Studio on a computer lets you download your video data as CSV, drop that here too. Otherwise type the numbers into the post.</li>
-<li>Once a week is enough. Importing a newer file just updates the numbers.</li></ul></details>`;
+<li><b>TikTok (once a week):</b> TikTok Studio on a computer → Analytics → Content → Download data. CSV or Excel both work. It covers the last 60 days.</li>
+<li>Importing a newer file just updates the numbers. Live posts with no card get a new card, marked posted.</li></ul></details>`;
  if(!IMP)return `<div class="pcard" id="impcard" style="margin-bottom:16px"><h3>Import numbers from a file</h3><p style="margin:0">Drop a CSV export and the views, likes and comments go into the matching posts. You check the matches before anything is saved.</p>
-<div class="drop" id="csvdrop" tabindex="0" role="button"><b>Drop a CSV file here</b> or tap to choose one</div><input type="file" id="csvfile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>${help}${last}</div>`;
+<div class="drop" id="csvdrop" tabindex="0" role="button"><b>Drop a CSV file here</b> or tap to choose one</div><input type="file" id="csvfile" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>${help}${last}</div>`;
  if(IMP.err)return `<div class="pcard" id="impcard" style="margin-bottom:16px"><h3>Import numbers from a file</h3><p style="color:var(--red);margin:0">${esc(IMP.err)}</p><p class="small">File: ${esc(IMP.raw.name)}. Columns in it: ${esc((IMP.headers||[]).filter(Boolean).slice(0,30).join(', ')||'none')}.</p><div class="btnrow"><button class="ghost" type="button" id="impclear">Try another file</button></div></div>`;
  const opts=S.posts.filter(p=>isKey(p.date)).sort((a,b)=>b.date.localeCompare(a.date));
- const sel=(r,i)=>`<select data-imp="${i}" aria-label="Planner post for this row" style="width:auto;min-width:13em;padding:6px 8px;font-size:14px"><option value="">Don't import</option>${opts.map(p=>`<option value="${esc(p.id)}"${p.id===r.match?' selected':''}>${esc(fmtShort(p.date))} · ${esc((p.title||'Untitled').slice(0,40))}</option>`).join('')}</select>`;
+ const sel=(r,i)=>`<select data-imp="${i}" aria-label="Planner post for this row" style="width:auto;min-width:13em;padding:6px 8px;font-size:14px"><option value="">Don't import</option><option value="__new"${r.match==='__new'?' selected':''}>New card (posted)</option>${opts.map(p=>`<option value="${esc(p.id)}"${p.id===r.match?' selected':''}>${esc(fmtShort(p.date))} · ${esc((p.title||'Untitled').slice(0,40))}</option>`).join('')}</select>`;
  const n=IMP.rows.filter(r=>r.match).length;
  const found=Object.keys(IMP_LABEL).filter(k=>IMP.cols[k]!=null).map(k=>`${IMP_LABEL[k]} ← “${esc(IMP.headers[IMP.cols[k]])}”`).join(' · ');
  const miss=IMP_METRICS.filter(k=>IMP.cols[k]==null).map(k=>IMP_LABEL[k]).join(', ');
@@ -971,22 +1001,28 @@ ${IMP.guessed?`<p class="small" style="color:var(--red)">Couldn't tell which pla
 ${IMP.rows.map((r,i)=>`<tr><td>${r.date?esc(fmtShort(r.date)):'?'}</td><td>${PLAT_NAME[r.plat]||'?'}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc((r.caption||'Open post').slice(0,38))}</a>`:esc((r.caption||'—').slice(0,38))}</td>${show.map(k=>`<td class="n">${r.m[k]!=null?fmtN(r.m[k]):'—'}</td>`).join('')}<td>${sel(r,i)} <span class="small" data-imphow="${i}">${r.how?IMP_HOW[r.how]:''}</span></td></tr>`).join('')}
 </tbody></table></div>
 <div class="btnrow"><button class="primary" type="button" id="impsave"${n?'':' disabled'}>Save numbers to ${n} post${n===1?'':'s'}</button><button class="ghost" type="button" id="impclear">Cancel</button><span class="aistat" id="impstat" role="status"></span></div>
-<p class="hint">Posts that get numbers are marked as posted, and the post link is filled in if it was empty. Rows set to "Don't import" are skipped.</p></div>`}
+<p class="hint">Posts that get numbers are marked as posted, and the post link is filled in if it was empty. "New card" makes a posted card for a live post that isn't in the planner. Rows set to "Don't import" are skipped.</p></div>`}
 function impCount(){const n=IMP.rows.filter(r=>r.match).length;const b=$('#impsave'),c=$('#impn');
  if(b){b.disabled=!n;b.textContent=`Save numbers to ${n} post${n===1?'':'s'}`}if(c)c.textContent=`${n} matched`}
 async function importCSV(file){
  if(!file)return;if(!S.canWrite)return toast('Log in to import numbers.');
- if(/\.xlsx?$/i.test(file.name))return toast('That is an Excel file. Download it as CSV instead.');
- if(!/\.(csv|tsv|txt)$/i.test(file.name)&&!/csv|text\/plain/.test(file.type||''))return toast('Choose a CSV file.');
+ const xlsx=/\.xlsx$/i.test(file.name);
+ if(/\.xls$/i.test(file.name))return toast('That is an old Excel file (.xls). Save it as .xlsx or CSV first.');
+ if(!xlsx&&!/\.(csv|tsv|txt)$/i.test(file.name)&&!/csv|text\/plain/.test(file.type||''))return toast('Choose a CSV or Excel (.xlsx) file.');
  if(file.size>5e6)return toast('That file is too big (over 5 MB).');
- try{const rows=parseCSVText(decodeBuf(await file.arrayBuffer()));IMP={raw:{name:file.name,rows},plat:'auto'};impAnalyse()}
- catch(e){IMP={raw:{name:file.name,rows:[]},plat:'auto',headers:[],err:'Could not read this file.'}}
+ try{const buf=await file.arrayBuffer();const rows=xlsx?await readXLSX(buf):parseCSVText(decodeBuf(buf));IMP={raw:{name:file.name,rows},plat:'auto'};impAnalyse()}
+ catch(e){IMP={raw:{name:file.name,rows:[]},plat:'auto',headers:[],err:xlsx?'Could not read this Excel file. Download it as CSV instead.':'Could not read this file.'}}
  if(S.view!=='results')setView('results');else render();
  const c=$('#impcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}
 async function impSave(){
  if(!IMP||!sbc)return;const st=$('#impstat'),b=$('#impsave');b.disabled=true;st.textContent='Saving…';
- const by={};IMP.rows.forEach(r=>{if(r.match)(by[r.match]=by[r.match]||[]).push(r)});
- let ok=0,fail=0;
+ const by={},fresh=[];IMP.rows.forEach(r=>{if(r.match==='__new')fresh.push(r);else if(r.match)(by[r.match]=by[r.match]||[]).push(r)});
+ let ok=0,fail=0,made=0;
+ for(const [i,r] of fresh.entries()){
+  const d=blank(r.date);delete d.id;const line=String(r.caption||'').split(/\n/).map(x=>x.trim()).find(x=>x&&!x.startsWith('#'))||'';
+  Object.assign(d,{title:(line.length>70?line.slice(0,67).replace(/\s+\S*$/,'')+'…':line)||'Live post',status:'posted',platforms:[r.plat],format:r.plat==='tt'?'TikTok':'Reel',captionEn:String(r.caption||''),
+   postLinks:Object.assign({ig:'',tt:'',fb:''},r.link?{[r.plat]:r.link}:{}),results:Object.assign({ig:{},tt:{},fb:{}},{[r.plat]:r.m}),resultsAt:Date.now(),postedAt:r.date?parse(r.date).getTime():Date.now(),source:'import',updatedAt:Date.now()});
+  try{await queue('imp'+i,()=>db.collection('posts').doc().set(d));made++}catch(e){fail++}}
  for(const [id,rows] of Object.entries(by)){const p=S.posts.find(x=>x.id===id);if(!p){fail++;continue}
   const results=Object.assign({},p.results||{}),links=Object.assign({},p.postLinks||{});
   for(const r of rows){results[r.plat]=Object.assign({},results[r.plat]||{},r.m);if(r.link&&!links[r.plat])links[r.plat]=r.link}
@@ -994,14 +1030,15 @@ async function impSave(){
   if(p.status!=='posted'){patch.status='posted';if(!p.postedAt){const d=rows.find(r=>r.date);patch.postedAt=d?parse(d.date).getTime():Date.now()}}
   try{await queue(id,async()=>{const {error}=await sbc.rpc('patch_post',{p_id:id,p_patch:patch});if(error)throw error});ok++}catch(e){fail++}}
  const name=IMP.raw.name,plats=[...new Set(IMP.rows.filter(r=>r.match).map(r=>PLAT_NAME[r.plat]))].join(' + ');
+ const tt=IMP.rows.some(r=>r.match&&r.plat==='tt')&&(ok||made);
  IMP=null;
  try{await refresh('posts')}catch(e){}
- try{await db.doc('settings/main').update({csvImportAt:Date.now(),csvImportSummary:`${ok} post${ok===1?'':'s'} updated from ${name}${plats?' ('+plats+')':''}.`})}catch(e){}
- render();toast(fail?`Saved ${ok}, ${fail} failed. Try those again.`:`Numbers saved to ${ok} post${ok===1?'':'s'}`)}
+ try{const up={csvImportAt:Date.now(),csvImportSummary:`${ok} post${ok===1?'':'s'} updated${made?`, ${made} new card${made===1?'':'s'} made`:''} from ${name}${plats?' ('+plats+')':''}.`};if(tt)up.ttImportAt=Date.now();await db.doc('settings/main').update(up);if(S.settings)Object.assign(S.settings,up)}catch(e){}
+ render();toast(fail?`Saved ${ok+made}, ${fail} failed. Try those again.`:`Numbers saved to ${ok} post${ok===1?'':'s'}${made?` and ${made} new card${made===1?'':'s'}`:''}`)}
 function syncCard(){
  const st=S.settings||{};const at=st.metaSyncAt?new Date(st.metaSyncAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  const un=(S.stats||[]).filter(x=>!x.matched_post).sort((a,b)=>String(b.posted_at).localeCompare(String(a.posted_at))).slice(0,12);
- return `<div class="pcard" style="margin-bottom:16px"><h3>Instagram + Facebook sync</h3>${at?`<p style="margin:0">Last synced ${esc(at)}${st.metaAccount?' · '+esc(st.metaAccount):''}. ${esc(st.metaSyncSummary||'')}</p>`:'<p class="empty">Not connected yet. Once the Meta key is in Supabase, numbers sync every morning.</p>'}${st.metaSyncError?`<p class="small" style="color:var(--red)">${esc(st.metaSyncError)}</p>`:''}<div class="btnrow"><button class="ghost" type="button" id="syncbtn">Sync now</button><span class="aistat" id="syncstat" role="status"></span></div>${un.length?`<details style="margin-top:10px"><summary class="small">${un.length} post${un.length>1?'s':''} on Instagram/Facebook not matched to the planner</summary><p class="small">Paste the link into that post's Results (Instagram or Facebook link) and the next sync fills it in.</p><div class="scroll"><table class="rtab"><tbody>${un.map(x=>`<tr><td>${esc(String(x.posted_at||'').slice(0,10))}</td><td>${x.platform==='ig'?'Instagram':'Facebook'}</td><td>${esc(String(x.caption||'').slice(0,60))}</td><td class="n">${fmtN(num((x.metrics||{}).views))} views</td><td>${safeUrl(x.permalink)?`<a href="${esc(x.permalink)}" target="_blank" rel="noopener">Open</a>`:''}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`}
+ return `<div class="pcard" style="margin-bottom:16px"><h3>Instagram + Facebook sync</h3>${at?`<p style="margin:0">Syncs every 6 hours. Last synced ${esc(at)}${st.metaAccount?' · '+esc(st.metaAccount):''}. ${esc(st.metaSyncSummary||'')}</p>`:'<p class="empty">Not connected yet. Once the Meta key is in Supabase, numbers sync every 6 hours.</p>'}${st.metaSyncError?`<p class="small" style="color:var(--red)">${esc(st.metaSyncError)}</p>`:''}<div class="btnrow"><button class="ghost" type="button" id="syncbtn">Sync now</button><span class="aistat" id="syncstat" role="status"></span></div>${un.length?`<details style="margin-top:10px"><summary class="small">${un.length} post${un.length>1?'s':''} on Instagram/Facebook not matched to the planner</summary><p class="small">Paste the link into that post's Results (Instagram or Facebook link) and the next sync fills it in.</p><div class="scroll"><table class="rtab"><tbody>${un.map(x=>`<tr><td>${esc(String(x.posted_at||'').slice(0,10))}</td><td>${x.platform==='ig'?'Instagram':'Facebook'}</td><td>${esc(String(x.caption||'').slice(0,60))}</td><td class="n">${fmtN(num((x.metrics||{}).views))} views</td><td>${safeUrl(x.permalink)?`<a href="${esc(x.permalink)}" target="_blank" rel="noopener">Open</a>`:''}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`}
 async function loadStats(){try{const {data}=await sbc.from('social_stats').select('id,platform,permalink,posted_at,caption,metrics,matched_post').order('posted_at',{ascending:false}).limit(200);S.stats=data||[];if(S.view==='results')render()}catch(e){}}
 async function syncMeta(){
  const st=$('#syncstat'),b=$('#syncbtn');b.disabled=true;st.textContent='Starting…';
@@ -1183,6 +1220,17 @@ function renderEdTasks(){const box=$('#e-tasks');if(!box||!ED)return;
  box.innerHTML=(ts.map(t=>taskRow(t,{noPost:true})).join('')||'<p class="empty">No tasks yet.</p>')+`<div class="btnrow"><button class="ghost" type="button" data-tstd="${esc(ED.id)}">Add the standard tasks</button><button class="ghost" type="button" data-tnew="${esc(ED.id)}">+ Task</button></div><p class="hint">Standard tasks: script, film, edit, check, post and results, with due dates counted back from the post date.</p>`}
 
 /* ----- Home ----- */
+function syncAlert(){
+ const st=S.settings||{},now=Date.now(),H=36e5,out=[];
+ const when=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ if(st.metaSyncError)out.push(`<b>Instagram and Facebook numbers stopped syncing.</b> ${esc(st.metaSyncError)}`);
+ else if(!st.metaSyncAt)out.push('<b>Instagram and Facebook numbers are not syncing yet.</b> The Meta key still has to go into Supabase.');
+ else if(now-num(st.metaSyncAt)>13*H)out.push(`<b>Instagram and Facebook numbers last synced ${esc(when(num(st.metaSyncAt)))}.</b> They should sync every 6 hours. Open Results and click Sync now. If that fails, the reason shows there.`);
+ if(!st.metaSyncError&&st.metaSyncFbNote)out.push(`<b>Facebook numbers couldn't be read.</b> ${esc(st.metaSyncFbNote)}`);
+ const tt=num(st.ttImportAt),ttDays=tt?Math.floor((now-tt)/864e5):0;
+ if(!tt||ttDays>=8)out.push(`<b>TikTok numbers ${tt?`are ${ttDays} days old`:'have not been added yet'}.</b> Once a week: TikTok Studio on a computer → Analytics → Content → Download data (CSV or Excel), then drop the file on Results.`);
+ if(!out.length)return '';
+ return `<div class="pcard syncalert" role="alert"><h3>Numbers need attention</h3><ul>${out.map(x=>`<li>${x}</li>`).join('')}</ul><div class="btnrow"><button class="ghost" type="button" data-view="results">Open Results</button></div></div>`}
 function homeHTML(){
  const tk=todayKey(),soon=addDays(tk,3),two=Date.now()-2*864e5;
  const all=!!S.homeAll;const pool=sortTasks(openTasks().filter(t=>all||t.assignee===S.me));
@@ -1200,6 +1248,7 @@ function homeHTML(){
  const g=(label,list)=>list.length?`<p class="glabel">${label}</p>${list.map(t=>taskRow(t)).join('')}`:'';
  const hello=firstName(S.me)?'Hi '+esc(firstName(S.me)):'Today';
  return `<div class="home">
+ ${syncAlert()}
  <div class="pcard top3"><h3>${hello}: your top 3</h3>${top.length?top.map((t,i)=>`<div class="t3"><b>${i+1}</b>${taskRow(t)}</div>`).join(''):'<p class="empty">Nothing on your list. Pick something from Ideas or add a task below.</p>'}</div>
  ${sec('Ready to post',ready.length,ready.map(p=>readyCard(p,'ready')).join('')||'<p class="empty">Nothing ready for today.</p>')}
  ${sec(all?'Everyone\'s tasks':'My tasks',pool.length,(g('Overdue',grp.late)+g('Today',grp.today)+g('Next 7 days',grp.week)+g('Later or no date',grp.later))||'<p class="empty">No open tasks.</p>',` <button class="link" type="button" data-homeall>${all?'Show only mine':'Show everyone'}</button>`)+quickTask('mine')}
@@ -1801,7 +1850,7 @@ async function onPicked(d,tok){
 }
 
 /* ---------- new version check ---------- */
-const BUILD='2026-12-03-nostudio';
+const BUILD='2026-12-07-sync6h';
 let verWarned=false;
 async function checkVersion(){if(verWarned)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){verWarned=true;$('#vnote').hidden=false}}catch(e){}}
 /* ---------- learning from edits ---------- */
