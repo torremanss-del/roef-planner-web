@@ -175,6 +175,12 @@ textarea{min-height:78px;resize:vertical;line-height:1.45}
 .media{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
 .mitem{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--surf)}
 .mitem img{width:100%;height:100%;object-fit:cover;display:block}
+.mitem a.mopen{display:block;width:100%;height:100%}
+.mopen{position:relative}
+.mopen .play{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgb(0 0 0 / .55);pointer-events:none}
+.mopen .play::after{content:'';position:absolute;left:15px;top:11px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
+.thumbs .mopen .play{width:28px;height:28px;margin:-14px 0 0 -14px}
+.thumbs .mopen .play::after{left:11px;top:8px;border-width:6px 0 6px 9px}
 .mitem .k{position:absolute;left:6px;bottom:6px;background:rgb(0 0 0 / .62);color:#fff;font-size:13px;font-weight:600;border-radius:5px;padding:0 6px}
 .mitem button{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;border:0;background:rgb(0 0 0 / .62);color:#fff;font-size:18px;cursor:pointer}
 .seo{background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:2px 16px 16px;margin-top:16px}
@@ -197,7 +203,7 @@ input[type=email],input[type=password]{width:100%;font-size:16px;padding:10px 12
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btnrow .ghost,.btnrow .primary{height:40px;font-size:14px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.thumbs a{display:block;width:72px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--surf)}
+.thumbs a{position:relative;display:block;width:72px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--surf)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .sech{font-size:20px;margin:22px 0 10px;letter-spacing:-.01em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:16px}
@@ -824,7 +830,7 @@ function readyCard(p,mode){const c=pil(p.pillar);const m=Array.isArray(p.media)?
  return `<article class="tcard" style="--c:${col(c.color)}"><div class="tp"><span>${fmtDay(p.date)} · ${esc(p.time||'18:00')} · ${esc(plat(p))} · ${esc(p.format||'Post')}</span><span class="pill ${esc(p.status)}">${STATUS[p.status]||'Draft'}</span></div>
  <h4><button class="linkish" data-id="${esc(p.id)}">${esc(p.title||'Untitled')}</button>${cBadge(p.id)}</h4>
  <dl>${p.cover?`<dt>Cover</dt><dd>${esc(p.cover)}</dd>`:''}${p.hook?`<dt>Opening text</dt><dd>${esc(p.hook)}</dd>`:''}${p.spoken?`<dt>Say first</dt><dd>${esc(p.spoken)}</dd>`:''}${p.keyword?`<dt>Search phrase</dt><dd>${esc(p.keyword)}</dd>`:''}${p.sound?`<dt>Sound</dt><dd>${esc(p.sound)}${p.soundSearch?` · search “${esc(p.soundSearch)}”`:''}</dd>`:''}</dl>
- ${m.length?`<div class="thumbs">${m.map(x=>{const dv=x.drive&&safeUrl(x.drive.url);return `<a href="${dv?esc(x.drive.url):mediaSrc(x.id||x.thumb)}" target="_blank" rel="noopener" title="Open ${esc(x.name||'file')}${dv?' in Google Drive':''}"><img src="${x.thumb?mediaSrc(x.thumb):DRIVE_PH}" alt="${esc(x.name||'')}"></a>`}).join('')}</div>`:''}
+ ${m.length?`<div class="thumbs">${m.filter(x=>x&&(x.thumb||x.drive||x.id)).map(x=>{const dv=x.drive&&safeUrl(x.drive.url);const path=dv?'':(x.id||x.thumb);const ph=phFor(x.kind,x.drive&&!x.thumb);return `<a class="mopen" href="${esc(dv?x.drive.url:mediaHref(path))}" data-open="${esc(path)}" target="_blank" rel="noopener" title="Open ${esc(x.name||'file')}${dv?' in Google Drive':''}"><img src="${x.thumb?mediaSrc(x.thumb,x.kind):ph}" alt="${esc(x.name||'')}" ${imgFallback(ph)}>${x.kind==='video'&&x.thumb?'<span class="play" aria-hidden="true"></span>':''}</a>`}).join('')}</div>`:''}
  ${mode==='ready'?`<div class="btnrow">${copyBtn('captionEn','Copy caption')}${copyBtn('hashtags','Copy hashtags')}${copyBtn('altText','Copy alt text')}<button class="ghost" type="button" data-copy="all" data-pid="${esc(p.id)}">Copy everything</button></div>
  <div class="btnrow"><a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${calLink(p)}" target="_blank" rel="noopener">Add reminder</a><button class="primary" type="button" data-posted="${esc(p.id)}">Mark as posted</button></div>`:''}
  ${mode==='approve'?`<div class="btnrow"><button class="primary" type="button" data-approve="${esc(p.id)}">Approve (Ready)</button><button class="ghost" type="button" data-id="${esc(p.id)}">Open to check</button></div>`:''}
@@ -1369,9 +1375,9 @@ async function setCreatorStatus(id,status){const c=(S.creators||[]).find(x=>x.id
 
 /* ----- media library ----- */
 function mediaHTML(){const f=S.mFilter||'';const items=[];
- for(const p of S.posts)for(const m of (Array.isArray(p.media)?p.media:[])){if(!m||(!m.thumb&&!m.drive))continue;if(f&&p.pillar!==f)continue;items.push({p,m})}
+ for(const p of S.posts)for(const m of (Array.isArray(p.media)?p.media:[])){if(!m||(!m.thumb&&!m.drive&&!m.id))continue;if(f&&p.pillar!==f)continue;items.push({p,m})}
  const unused=items.filter(x=>x.p.status!=='posted'),used=items.filter(x=>x.p.status==='posted');
- const tile=({p,m})=>{const dv=m.drive&&safeUrl(m.drive.url);return `<figure class="mtile"><button type="button" data-id="${esc(p.id)}" title="Open ${esc(p.title||'post')}"><img src="${m.thumb?mediaSrc(m.thumb):DRIVE_PH}" alt="${esc(m.name||'')}" loading="lazy"></button><figcaption><b>${esc(p.title||'Untitled')}</b><small>${esc(pil(p.pillar).name)} · ${m.kind==='video'?'Video':'Photo'}${dv?` · <a href="${esc(m.drive.url)}" target="_blank" rel="noopener">Drive</a>`:''}</small></figcaption></figure>`};
+ const tile=({p,m})=>{const dv=m.drive&&safeUrl(m.drive.url);const ph=phFor(m.kind,m.drive&&!m.thumb);const path=dv?'':(m.id||m.thumb);return `<figure class="mtile"><button type="button" data-id="${esc(p.id)}" title="Open the post ${esc(p.title||'')}"><img src="${m.thumb?mediaSrc(m.thumb,m.kind):ph}" alt="${esc(m.name||'')}" loading="lazy" ${imgFallback(ph)}></button><figcaption><b>${esc(p.title||'Untitled')}</b><small>${esc(pil(p.pillar).name)} · ${m.kind==='video'?'Video':'Photo'}${dv?` · <a href="${esc(m.drive.url)}" target="_blank" rel="noopener">Drive</a>`:path?` · <a class="mopen" href="${esc(mediaHref(path))}" data-open="${esc(path)}" target="_blank" rel="noopener">${m.kind==='video'?'Play':'Open'}</a>`:''}</small></figcaption></figure>`};
  return `<div class="pcard"><h3>Media library</h3><p style="margin:0">Every photo and video attached to a post, from uploads and Google Drive. Footage in posts that aren't posted yet comes first, so nothing filmed gets forgotten.</p><label class="f" for="mfilter">Pillar</label><select id="mfilter" style="max-width:280px"><option value="">All pillars</option>${pillars().map(p=>`<option value="${esc(p.id)}"${f===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
  <h3 class="sech">Not posted yet <span class="mute" style="font-size:16px">${unused.length}</span></h3>${unused.length?`<div class="mgrid">${unused.map(tile).join('')}</div>`:'<p class="empty">Nothing waiting. Add footage to a post with "Add from Google Drive" or drag it in.</p>'}
  <h3 class="sech">Already posted <span class="mute" style="font-size:16px">${used.length}</span></h3>${used.length?`<div class="mgrid">${used.map(tile).join('')}</div>`:'<p class="empty">Nothing posted with media yet.</p>'}`}
@@ -1435,7 +1441,7 @@ function openEditor(id,date){
  if(id){const p=S.posts.find(x=>x.id===id);if(!p)return false;ED=Object.assign(blank(),JSON.parse(JSON.stringify(p)));}
  else{if(!S.canWrite){toast('View only: ask Sam for edit access.');return false}ED=blank(date);}
  edImg=null;$('#e-img').value='';
- edMedia=(Array.isArray(ED.media)?ED.media:[]).filter(m=>m&&(m.thumb||m.drive)).map(m=>({saved:true,kind:m.kind==='video'?'video':'image',name:str(m.name),thumb:str(m.thumb),id:str(m.id),drive:m.drive&&typeof m.drive==='object'?m.drive:null}));
+ edMedia=(Array.isArray(ED.media)?ED.media:[]).filter(m=>m&&(m.thumb||m.drive||m.id)).map(m=>({saved:true,kind:m.kind==='video'?'video':'image',name:str(m.name),thumb:str(m.thumb),id:str(m.id),drive:m.drive&&typeof m.drive==='object'?m.drive:null}));
  snapEditor();fillEditor();openOv('ov');
  if(ED.id&&cNew(ED.id))markSeen(ED.id);
  if(gReady())gPrepare().catch(()=>{});
@@ -1443,38 +1449,74 @@ function openEditor(id,date){
  return true;
 }
 /* own photos and videos */
-function grab(src,w,h){const s=Math.min(1,1280/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',.85))}
+function grabCanvas(src,w,h){const s=Math.min(1,1280/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+/* true when a picture is all one colour (Safari hands back an empty black frame when the video frame isn't decoded yet) */
+function blankCanvas(c){try{const sw=Math.min(c.width,64),sh=Math.min(c.height,64);const t=document.createElement('canvas');t.width=sw;t.height=sh;const g=t.getContext('2d');g.drawImage(c,0,0,sw,sh);const d=g.getImageData(0,0,sw,sh).data;let a=0,q=0,n=0;for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1]+d[i+2])/3;a+=v;q+=v*v;n++}const m=a/n;return Math.sqrt(Math.max(0,q/n-m*m))<2}catch(e){return false}}
+const toJpeg=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',.85));
+function grab(src,w,h){return toJpeg(grabCanvas(src,w,h))}
 function imageThumb(file){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(file);
  img.onload=()=>{grab(img,img.naturalWidth,img.naturalHeight).then(res,rej).finally(()=>URL.revokeObjectURL(url))};
  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'))};img.src=url})}
-function videoFrames(file,n){return new Promise((res,rej)=>{
- const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
- const url=URL.createObjectURL(file);const frames=[];let times=[],i=0,done=false;
- const finish=ok=>{if(done)return;done=true;clearTimeout(t);URL.revokeObjectURL(url);v.removeAttribute('src');ok&&frames.length?res(frames):rej(new Error('video'))};
- const t=setTimeout(()=>finish(frames.length>0),25000);
- v.onerror=()=>finish(false);
- v.onloadedmetadata=()=>{const d=v.duration;if(!isFinite(d)||d<=0)return finish(false);times=Array.from({length:n},(_,k)=>Math.max(0,Math.min(d-0.05,d*(k+0.5)/n)));v.currentTime=times[0]};
- v.onseeked=async()=>{if(done)return;try{if(v.videoWidth)frames.push(await grab(v,v.videoWidth,v.videoHeight))}catch(e){}i++;if(i<times.length)v.currentTime=times[i];else finish(true)};
- v.src=url;v.load();
+/* Stills from a video file or a video link. Safari only paints a frame once the video sits in the page and that frame is decoded,
+   so the video goes into the page (invisible), each jump waits for the frame, and blank frames are tried again, then skipped. */
+function videoFrames(src,n){return new Promise((res,rej)=>{
+ const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';
+ const remote=typeof src==='string';if(remote)v.crossOrigin='anonymous';
+ v.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';
+ const url=remote?src:URL.createObjectURL(src);const frames=[];let done=false;
+ const finish=()=>{if(done)return;done=true;clearTimeout(t);if(!remote)URL.revokeObjectURL(url);try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}v.remove();frames.length?res(frames):rej(new Error('video'))};
+ const t=setTimeout(finish,remote?60000:30000);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const once=(ev,ms)=>new Promise(r=>{let ok=false;const go=()=>{if(ok)return;ok=true;v.removeEventListener(ev,go);r()};v.addEventListener(ev,go);setTimeout(go,ms)});
+ const painted=()=>new Promise(r=>{let ok=false;const go=()=>{if(!ok){ok=true;r()}};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(()=>go());setTimeout(go,400)});
+ v.onerror=finish;
+ (async()=>{
+  document.body.appendChild(v);v.src=url;v.load();
+  if(v.readyState<1)await once('loadedmetadata',remote?30000:15000);
+  const d=v.duration;if(!isFinite(d)||d<=0||!v.videoWidth)return finish();
+  if(v.readyState<2)await once('loadeddata',8000);
+  try{await Promise.race([v.play(),wait(2500)]);v.pause()}catch(e){}
+  const times=Array.from({length:n},(_,k)=>Math.max(0,Math.min(d-0.05,d*(k+0.5)/n)));
+  for(const tm of times){if(done)return;
+   if(Math.abs(v.currentTime-tm)>0.01){const sk=once('seeked',8000);v.currentTime=tm;await sk}
+   await painted();
+   for(let a=0;a<4&&!done;a++){
+    let c=null;try{c=grabCanvas(v,v.videoWidth,v.videoHeight)}catch(e){break}
+    if(!blankCanvas(c)){try{frames.push(await toJpeg(c))}catch(e){}break}
+    await wait(150*(a+1));
+   }
+  }
+  finish();
+ })().catch(finish);
 })}
 function mstat(t){$('#e-mstat').textContent=t||''}
 function renderMedia(){
- $('#e-media').innerHTML=edMedia.map((m,i)=>{const src=m.saved?(m.thumb?mediaSrc(m.thumb):DRIVE_PH):(m.url||DRIVE_PH);const alt=esc(m.name||(m.kind==='video'?'Video':'Photo'));
-  const img=`<img src="${src}" alt="${alt}">`;const dv=m.drive&&safeUrl(m.drive.url);
-  return `<div class="mitem">${dv?`<a href="${esc(m.drive.url)}" target="_blank" rel="noopener" title="Open ${esc(m.name||'file')} in Google Drive">${img}</a>`:img}<span class="k">${m.drive?'Drive · ':''}${m.kind==='video'?'Video':'Photo'}</span>${S.canWrite?`<button type="button" data-mrm="${i}" aria-label="Remove ${esc(m.name||'file')}">×</button>`:''}</div>`}).join('')}
+ $('#e-media').innerHTML=edMedia.map((m,i)=>{const ph=phFor(m.kind,m.drive&&!m.thumb&&!m.url);
+  const src=m.saved?(m.thumb?mediaSrc(m.thumb,m.kind):ph):(m.url||ph);const alt=esc(m.name||(m.kind==='video'?'Video':'Photo'));
+  const dv=m.drive&&safeUrl(m.drive.url);const path=m.saved&&!dv?(m.id||m.thumb):'';
+  const href=dv?m.drive.url:path?mediaHref(path):(m.fileUrl||m.url||'');
+  const inner=`<img src="${src}" alt="${alt}" ${imgFallback(ph)}>${m.kind==='video'&&(m.saved?m.thumb:m.url)?'<span class="play" aria-hidden="true"></span>':''}`;
+  const tip=`Open ${esc(m.name||'file')}${dv?' in Google Drive':m.saved&&!m.id?' (still only)':''}`;
+  return `<div class="mitem">${href?`<a class="mopen" href="${esc(href)}" data-open="${esc(path)}" target="_blank" rel="noopener" title="${tip}">${inner}</a>`:inner}<span class="k">${m.drive?'Drive · ':''}${m.kind==='video'?'Video':'Photo'}${m.saved&&!m.id&&!m.drive?' · still only':''}</span>${S.canWrite?`<button type="button" data-mrm="${i}" aria-label="Remove ${esc(m.name||'file')}">×</button>`:''}</div>`}).join('')}
 async function addFiles(list){
  if(!S.canWrite)return;
  const files=[...(list||[])].filter(f=>/^(image|video)\//.test(f.type||''));
  if(!files.length)return mstat('Only photos and videos can be added here.');
- let bad=0;
+ let bad=0,noStill=0,big=0;
  for(let i=0;i<files.length;i++){const f=files[i];
   mstat(`Reading ${i+1} of ${files.length}…`);
-  try{const kind=f.type.startsWith('video/')?'video':'image';
-   const frames=kind==='video'?await videoFrames(f,4):[await imageThumb(f)];
-   edMedia.push({saved:false,file:f,kind,name:f.name||'',frames,thumbBlob:frames[0],url:URL.createObjectURL(frames[0])});renderMedia();
-  }catch(e){bad++}
+  const kind=f.type.startsWith('video/')?'video':'image';
+  let frames=[];
+  try{frames=kind==='video'?await videoFrames(f,4):[await imageThumb(f)]}catch(e){if(kind==='image'){bad++;continue}noStill++}
+  if(f.size>MAXUP)big++;
+  edMedia.push({saved:false,file:f,kind,name:f.name||'',frames,thumbBlob:frames[0]||null,url:frames[0]?URL.createObjectURL(frames[0]):'',fileUrl:URL.createObjectURL(f)});renderMedia();
  }
- mstat(bad?`${bad} file${bad>1?'s':''} couldn't be read in this browser. iPhone HEIC photos and some iPhone videos only open in Safari: export them as JPG or MP4, or add a screenshot.`:(assets?'Added. Files are stored when you save the post.':'Added for Claude to look at. Only editors can store files, so they won’t be saved.'));
+ const msg=[];
+ if(bad)msg.push(`${bad} photo${bad>1?'s':''} couldn't be read in this browser (iPhone HEIC photos: export them as JPG).`);
+ if(noStill)msg.push(`${noStill} video${noStill>1?'s':''} added without a preview picture: this browser couldn't make one. The video itself is still saved.`);
+ if(big)msg.push(`${big} video${big>1?'s are':' is'} over 50 MB: the planner keeps only a still. Use "Add from Google Drive" to keep the full video with the post.`);
+ if(!msg.length)msg.push(assets?'Added. Files are stored when you save the post.':'Added for Claude to look at. Only editors can store files, so they won’t be saved.');
+ mstat(msg.join(' '));
 }
 async function collectImages(mode){
  const imgs=[],labels=[];if(!imgOK)return {imgs,labels};
@@ -1537,9 +1579,9 @@ async function saveEditor(){
    if(m.drive){let th='';if(assets&&m.thumbBlob){try{th=(await assets.upload(m.thumbBlob)).id}catch(e){}}media.push({kind:m.kind,name:m.name,thumb:th,id:'',drive:m.drive});continue}
    if(!assets){unstored++;continue}
    n++;btn.textContent=`Uploading ${n} of ${todo}…`;
-   try{const t=await assets.upload(m.thumbBlob);let id='';
+   try{let th='';if(m.thumbBlob){try{th=(await assets.upload(m.thumbBlob)).id}catch(e){}}let id='';
     if(m.file.size<=MAXUP){try{id=(await assets.upload(m.file)).id}catch(e){failed++}}else big++;
-    media.push({kind:m.kind,name:m.name,thumb:t.id,id});
+    if(th||id)media.push({kind:m.kind,name:m.name,thumb:th,id});
    }catch(e){failed++}
   }
   d.media=media;
@@ -1802,6 +1844,10 @@ function folderId(u){u=String(u||'').trim();const m=u.match(/folders\/([\w-]{10,
 const gCfg=()=>({client:str(S.settings.gClientId).trim(),key:str(S.settings.gApiKey).trim(),app:str(S.settings.gAppId).replace(/\D/g,''),folder:folderId(S.settings.gFolder)});
 const gReady=()=>{const c=gCfg();return !!(c.client&&c.key)};
 const DRIVE_PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128"><rect width="96" height="128" fill="#EEF4F9"/><path d="M38 44h20l14 24-10 18H34L24 68z" fill="none" stroke="#6F202A" stroke-width="4" stroke-linejoin="round"/></svg>');
+const VIDEO_PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128"><rect width="96" height="128" fill="#EEF4F9"/><circle cx="48" cy="64" r="20" fill="none" stroke="#6F202A" stroke-width="4"/><path d="M43 54l15 10-15 10z" fill="#6F202A"/></svg>');
+const PHOTO_PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128"><rect width="96" height="128" fill="#EEF4F9"/><rect x="22" y="44" width="52" height="40" rx="4" fill="none" stroke="#6F202A" stroke-width="4"/><path d="M28 78l14-14 10 10 6-6 10 10" fill="none" stroke="#6F202A" stroke-width="4" stroke-linejoin="round"/></svg>');
+const phFor=(kind,drive)=>drive?DRIVE_PH:kind==='video'?VIDEO_PH:PHOTO_PH;
+const imgFallback=ph=>`data-ph="${ph}" onerror="this.onerror=null;this.src=this.dataset.ph"`;
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
 function gPrepare(){
  if(!gReady())return Promise.reject(new Error('not_configured'));
@@ -1850,7 +1896,7 @@ async function onPicked(d,tok){
 }
 
 /* ---------- new version check ---------- */
-const BUILD='2026-12-07-sync6h';
+const BUILD='2026-12-16-media';
 let verWarned=false;
 async function checkVersion(){if(verWarned)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){verWarned=true;$('#vnote').hidden=false}}catch(e){}}
 /* ---------- learning from edits ---------- */
@@ -1949,6 +1995,7 @@ function setView(v){if(OLDV[v]){if(OLDV[v][1])S.sub=OLDV[v][1];v=OLDV[v][0]}if(!
 
 document.addEventListener('click',e=>{
  const t=e.target;let el;
+ if((el=t.closest&&t.closest('a[data-open]'))&&el.dataset.open&&el.getAttribute('href')==='#'){e.preventDefault();openMedia(el.dataset.open);return}
  if(el=t.closest('[data-close]'))return closeOv(el.dataset.close);
  if(t.classList&&t.classList.contains('ov'))return closeOv(t.id);
  if(t.closest('[data-act="settings"]'))return openSettings();
@@ -2007,7 +2054,7 @@ document.addEventListener('click',e=>{
  if(t.closest('#impclear')){IMP=null;return render()}
  if(t.closest('#csvdrop')){const f=$('#csvfile');if(f)f.click();return}
  if(el=t.closest('[data-sugg]')){const x=edSugg[Number(el.dataset.sugg)];if(x){readEditor();const old=ED.keyword.trim();const terms=ED.searchTerms.split(',').map(z=>z.trim()).filter(Boolean).filter(z=>z.toLowerCase()!==x.text.toLowerCase());if(old&&old.toLowerCase()!==x.text.toLowerCase()&&!terms.some(z=>z.toLowerCase()===old.toLowerCase()))terms.unshift(old);ED.keyword=x.text;ED.searchTerms=terms.slice(0,6).join(', ');$('#e-keyword').value=ED.keyword;$('#e-terms').value=ED.searchTerms;renderSugg()}return}
- if(el=t.closest('[data-mrm]')){const m=edMedia.splice(Number(el.dataset.mrm),1)[0];if(m&&m.url)URL.revokeObjectURL(m.url);return renderMedia()}
+ if(el=t.closest('[data-mrm]')){const m=edMedia.splice(Number(el.dataset.mrm),1)[0];if(m&&m.url)URL.revokeObjectURL(m.url);if(m&&m.fileUrl)URL.revokeObjectURL(m.fileUrl);return renderMedia()}
  if(el=t.closest('#view [data-id]'))return openEditor(el.dataset.id);
  if(el=t.closest('.day')){const k=el.dataset.day;
   if(matchMedia('(max-width:700px)').matches){S.selDay=S.selDay===k?null:k;return render()}
@@ -2093,14 +2140,56 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);const m
 const SB_URL='https://vxrwoibtoobyksdkldod.supabase.co';
 const SB_KEY='sb_publishable_YEAWVYndVwZubj_H-pUfdA_pP6wzQoV';
 let sbc=null,started=false;
-const urlCache={},pendingUrls=new Set();let urlTimer=null;
+const urlCache={},urlAt={},urlFail={},pendingUrls=new Set();let urlTimer=null,urlRetryT=null;
 const PIX='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-function mediaSrc(id){if(!id)return PIX;if(urlCache[id])return urlCache[id];pendingUrls.add(id);clearTimeout(urlTimer);urlTimer=setTimeout(fetchUrls,40);return PIX}
+const URL_TTL=5*3600*1000;
+function urlOK(id){if(urlCache[id]&&Date.now()-(urlAt[id]||0)<URL_TTL)return urlCache[id];if(urlCache[id]){delete urlCache[id];delete urlAt[id]}return ''}
+function queueUrl(id){const f=urlFail[id];if(f&&(f.n>=4||Date.now()<f.next))return;pendingUrls.add(id);clearTimeout(urlTimer);urlTimer=setTimeout(fetchUrls,40)}
+/* picture for a stored file: the real one once its link is in, a placeholder meanwhile (or when it can't load) */
+function mediaSrc(id,kind){if(!id)return kind?phFor(kind):PIX;const u=urlOK(id);if(u)return u;queueUrl(id);return kind?phFor(kind):PIX}
+/* link to open a stored file; '#' until the link is in (a click then fetches it) */
+function mediaHref(id){if(!id)return '#';const u=urlOK(id);if(u)return u;queueUrl(id);return '#'}
 async function fetchUrls(){
  const ids=[...pendingUrls];pendingUrls.clear();if(!ids.length||!sbc)return;
- try{const {data}=await sbc.storage.from('media').createSignedUrls(ids,21600);const got={};(data||[]).forEach(x=>{if(x&&x.path)got[x.path]=x.signedUrl||''});ids.forEach(id=>{urlCache[id]=got[id]||PIX})}
- catch(e){ids.forEach(id=>{urlCache[id]=PIX})}
+ const got={};try{const {data,error}=await sbc.storage.from('media').createSignedUrls(ids,21600);if(error)throw error;(data||[]).forEach(x=>{if(x&&x.path&&x.signedUrl&&!x.error)got[x.path]=x.signedUrl})}catch(e){}
+ let wait=0;
+ ids.forEach(id=>{if(got[id]){urlCache[id]=got[id];urlAt[id]=Date.now();delete urlFail[id];return}
+  const f=urlFail[id]||{n:0};f.n++;const d=[3000,10000,30000][f.n-1];f.next=Date.now()+(d||0);urlFail[id]=f;if(d)wait=wait?Math.min(wait,d):d});
  render();if(edOpen())renderMedia();
+ if(wait){clearTimeout(urlRetryT);urlRetryT=setTimeout(()=>{render();if(edOpen())renderMedia()},wait+100)}
+}
+async function signedUrl(path){const u=urlOK(path);if(u)return u;try{const {data,error}=await sbc.storage.from('media').createSignedUrl(path,21600);if(!error&&data&&data.signedUrl){urlCache[path]=data.signedUrl;urlAt[path]=Date.now();delete urlFail[path];return data.signedUrl}}catch(e){}return ''}
+/* open a stored photo or video in a new tab (the tab opens first, so Safari doesn't block it) */
+async function openMedia(path){const w=window.open('','_blank');
+ const u=await signedUrl(path);
+ if(!u){if(w)w.close();return toast('Could not open the file. Try again in a moment.')}
+ if(w){try{w.opener=null}catch(e){}w.location.href=u}else toast('Your browser blocked the new tab. Tap the photo or video again.');
+ render();if(edOpen())renderMedia();
+}
+/* videos saved with an empty (black) still get a new still from the stored video, once, in an editor's browser */
+const healTried=new Set();let healing=false;
+async function stillBlank(path){try{const u=await signedUrl(path);if(!u)return false;const r=await fetch(u);if(!r.ok)return false;const bm=await createImageBitmap(await r.blob());const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return blankCanvas(c)}catch(e){return false}}
+async function healStills(){
+ if(healing||!S.canWrite||!assets||!sbc||!db)return;healing=true;let fixed=0;
+ try{for(const p of S.posts.slice()){
+  for(const m of (Array.isArray(p.media)?p.media.slice():[])){
+   const hk=p.id+'|'+(m.id||'');if(!m||m.kind!=='video'||!m.id||m.drive||healTried.has(hk))continue;
+   if(edOpen()&&ED&&ED.id===p.id)continue;
+   healTried.add(hk);
+   if(m.thumb&&!(await stillBlank(m.thumb)))continue;
+   const u=await signedUrl(m.id);if(!u)continue;
+   let fr=[];try{fr=await videoFrames(u,1)}catch(e){continue}
+   if(!fr[0])continue;
+   let th='';try{th=(await assets.upload(fr[0])).id}catch(e){continue}
+   if(edOpen()&&ED&&ED.id===p.id)continue;
+   let cur=null;try{const {data}=await sbc.from('posts').select('data').eq('id',p.id).maybeSingle();cur=data&&data.data}catch(e){}
+   if(!cur||!Array.isArray(cur.media))continue;
+   let hit=false;const media=cur.media.map(x=>{if(x&&x.id===m.id){hit=true;return Object.assign({},x,{thumb:th})}return x});
+   if(!hit)continue;
+   const patch={media};if(!cur.assetId||cur.assetId===m.thumb)patch.assetId=th;
+   try{await queue(p.id,()=>db.doc('posts/'+p.id).update(patch));fixed++}catch(e){}
+  }}}finally{healing=false}
+ return fixed;
 }
 async function refresh(t){
  if(t==='posts'){const {data,error}=await sbc.from('posts').select('id,data');if(error)throw error;S.posts=(data||[]).map(r=>Object.assign({},r.data||{},{id:r.id}))}
@@ -2168,7 +2257,7 @@ async function start(){
  db=sbDb;sample=sbSample;assets=sbAssets;S.canWrite=true;imgOK=true;imgMax=8;
  render();setNote('Loading the planner…');
  try{const {data:{session}}=await sbc.auth.getSession();S.me=lowerE(session&&session.user&&session.user.email)}catch(e){}
- try{await Promise.all([refresh('posts'),refresh('settings'),loadMembers()]);setNote('');loadStats();loadComments();loadTasks();loadCreators();loadClicks()}catch(e){setNote('Could not load the planner. Reload the page to try again.')}
+ try{await Promise.all([refresh('posts'),refresh('settings'),loadMembers()]);setNote('');loadStats();loadComments();loadTasks();loadCreators();loadClicks();setTimeout(()=>{healStills().catch(()=>{})},6000)}catch(e){setNote('Could not load the planner. Reload the page to try again.')}
  {const m=location.hash.match(/^#(post|task)=([\w-]+)$/);if(m)setTimeout(()=>{if(m[1]==='post')openEditor(m[2]);else openTask(m[2])},m[1]==='task'?900:0)}
  let t1=null;const sched=()=>{clearTimeout(t1);t1=setTimeout(()=>{refresh('posts').catch(()=>{});refresh('settings').catch(()=>{})},300)};
  let t2=null;const schedC=()=>{clearTimeout(t2);t2=setTimeout(()=>loadComments(),300)};
