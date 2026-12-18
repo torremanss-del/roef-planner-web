@@ -34,6 +34,7 @@ What's new in it:
 - **Calendar first:** the calendar is the start screen, with a Today panel beside it: Kickstarter numbers, what needs you today, and the daily brief. Three tabs (Calendar, Ideas & trends, Results); everything else (My day, Board, Tasks, Creators, Media, Playbook) sits under **More**.
 - **Daily brief:** every morning at 06:35 (Amsterdam) a scheduled Claude task researches trends, hooks and business-safe sounds (vidIQ on Mondays only) and writes them to `settings.daily`. "Use" on a hook starts a new idea with that opening text.
 - **Kickstarter numbers:** the same task counts €1 reservations in Stripe (count only, no personal data) into `settings.funnelStripe` and keeps a daily history in `settings.funnelHistory`.
+- **Weekly trend scout switched off (18 Dec 2026):** the free daily brief replaces it, so cron `roef-trend-scout` was removed and the test version no longer shows its paid "Refresh trends now" button. The paid Anthropic key is still used by `claude` (ideas, scripts, captions, on demand) and `learn-edits` (Mondays).
 - **Mailchimp sign-ups:** Edge Function `mailchimp-count`, run daily at 05:20 UTC by cron `roef-mailchimp-count`, writes the subscriber count to `settings.funnelEmails`. Needs the secret `MAILCHIMP_API_KEY` (optional `MAILCHIMP_LIST_ID`); until then, type the sign-up count on Results.
 
 ## Files

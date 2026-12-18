@@ -1387,9 +1387,9 @@ function ideasHTML(){
  return `${dailyCard(true)}<div style="height:16px"></div><div class="pcard"><h3>Get new ideas</h3><p style="margin:0">Claude looks at what worked in Results, this week's trends and sounds, your hashtags and search terms, the brand book and Kim's writing style, then suggests 6 ideas with the reason for each.</p>
  <div class="btnrow"><button class="primary" type="button" id="ideabtn">Get 6 new ideas</button><button class="ghost" type="button" data-new="">+ Your own idea</button><span class="aistat" id="ideastat" role="status">${measured<3?'Tip: ideas get sharper once 3 or more posts have numbers.':''}</span></div></div>
  <h3 class="sech">From Claude <span class="mute" style="font-size:16px">${eng.length}</span></h3>${grid(eng,'No ideas from Claude yet. Tap "Get 6 new ideas".')}
- <h3 class="sech">From trends <span class="mute" style="font-size:16px">${tr.length}</span></h3>${grid(tr,'The trend scout adds ideas every Monday morning.')}
+ <h3 class="sech">From trends <span class="mute" style="font-size:16px">${tr.length}</span></h3>${grid(tr,'New hooks and trends arrive every morning in the daily brief at the top of this page.')}
  <h3 class="sech">From the team <span class="mute" style="font-size:16px">${own.length}</span></h3>${grid(own,'No team ideas yet.')}
- ${trendCard()}${bankCard()}`}
+ ${bankCard()}`}
 async function runIdeas(){
  if(!sample)return toast('Claude is not available here.');const b=$('#ideabtn'),st=$('#ideastat');if(!b)return;b.disabled=true;st.textContent='Claude is reading your results and trends… this can take a minute.';
  const rows=S.posts.filter(p=>p.status==='posted'&&hasResults(p)).map(p=>{const t=totals(p);return {title:p.title,pillar:pil(p.pillar).name,format:p.format,hook:p.hook,keyword:p.keyword,hashtags:p.hashtags,views:t.views,engagementRate:+t.rate.toFixed(4),saves:t.saves,shares:t.shares,comments:t.comments}}).sort((a,b)=>b.views-a.views).slice(0,20);
@@ -2004,7 +2004,7 @@ async function onPicked(d,tok){
 }
 
 /* ---------- new version check ---------- */
-const BUILD='preview-2026-12-18a';
+const BUILD='preview-2026-12-18b';
 let verWarned=false;
 async function checkVersion(){if(verWarned)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){verWarned=true;$('#vnote').hidden=false}}catch(e){}}
 /* ---------- learning from edits ---------- */
