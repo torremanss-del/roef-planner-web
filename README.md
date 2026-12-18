@@ -25,6 +25,17 @@ Five screens, built to work like Asana for social media.
 - **Deep links:** `#post=<id>` opens a post and `#task=<id>` a task (used in the emails). Old links such as `#calendar` or `#today` still work.
 - **New version banner:** an open tab checks every 15 minutes whether a newer version is live and asks you to reload.
 
+## Test version (preview/)
+
+`preview/index.html` is the next version of the planner, open at https://torremanss-del.github.io/roef-planner-web/preview/ . It uses the same database and logins, so everything done there is real. The live planner (`index.html`) is unchanged until the test version is copied over it.
+
+What's new in it:
+
+- **Calendar first:** the calendar is the start screen, with a Today panel beside it: Kickstarter numbers, what needs you today, and the daily brief. Three tabs (Calendar, Ideas & trends, Results); everything else (My day, Board, Tasks, Creators, Media, Playbook) sits under **More**.
+- **Daily brief:** every morning at 06:35 (Amsterdam) a scheduled Claude task researches trends, hooks and business-safe sounds (vidIQ on Mondays only) and writes them to `settings.daily`. "Use" on a hook starts a new idea with that opening text.
+- **Kickstarter numbers:** the same task counts €1 reservations in Stripe (count only, no personal data) into `settings.funnelStripe` and keeps a daily history in `settings.funnelHistory`.
+- **Mailchimp sign-ups:** Edge Function `mailchimp-count`, run daily at 05:20 UTC by cron `roef-mailchimp-count`, writes the subscriber count to `settings.funnelEmails`. Needs the secret `MAILCHIMP_API_KEY` (optional `MAILCHIMP_LIST_ID`); until then, type the sign-up count on Results.
+
 ## Files
 
 | File | What it is |
