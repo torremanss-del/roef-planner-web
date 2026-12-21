@@ -427,7 +427,7 @@ input[type=email],input[type=password]{width:100%;font-size:16px;padding:10px 12
         <div><label class="f" for="e-time">Time</label><input type="time" id="e-time"></div>
         <div><label class="f" for="e-pillar">Pillar</label><select id="e-pillar"></select></div>
         <div><label class="f" for="e-format">Format</label><select id="e-format"></select></div>
-        <div class="span2"><span class="f" style="display:block;font-size:14px;font-weight:600;margin:12px 0 5px">Platforms</span><div class="plats"><label><input type="checkbox" id="e-ig"> Instagram</label><label><input type="checkbox" id="e-tt"> TikTok</label><label><input type="checkbox" id="e-fb"> Facebook</label></div></div>
+        <div class="span2"><span class="f" style="display:block;font-size:14px;font-weight:600;margin:12px 0 5px">Platforms</span><div class="plats"><label><input type="checkbox" id="e-ig"> Instagram</label><label><input type="checkbox" id="e-tt"> TikTok</label><label><input type="checkbox" id="e-fb"> Facebook</label><label><input type="checkbox" id="e-li"> LinkedIn page</label></div></div>
       </div>
       <p class="hint">No date and stage Idea keeps it in Ideas. Only posts Kim sets to Ready show up under Ready to post on Home.</p>
       <input type="hidden" id="e-lang" value="en">
@@ -755,7 +755,7 @@ const pillars=()=>Array.isArray(S.settings.pillars)&&S.settings.pillars.length?S
 const pil=id=>pillars().find(p=>p.id===id)||{id:'',name:'No pillar',color:'#8a8486'};
 const brain=()=>str(S.settings.brain)||DEF_BRAIN;
 const launch=()=>isKey(S.settings.launchDate)?S.settings.launchDate:'';
-const plat=p=>(p.platforms||[]).map(x=>({ig:'Instagram',tt:'TikTok',fb:'Facebook'})[x]||x).join(' + ')||'No platform yet';
+const plat=p=>(p.platforms||[]).map(x=>({ig:'Instagram',tt:'TikTok',fb:'Facebook',li:'LinkedIn page'})[x]||x).join(' + ')||'No platform yet';
 const isVideo=p=>['Reel','TikTok','Story'].includes(p.format);
 const inMonth=k=>isKey(k)&&k.startsWith(S.ym[0]+'-'+pad(S.ym[1]+1));
 const monthName=()=>new Date(S.ym[0],S.ym[1],1).toLocaleDateString('en-GB',{month:'long'});
@@ -877,7 +877,7 @@ const IMP_COLS={
  caption:['description','caption','post message','title','video title','beschrijving','bericht','titel','videotitel','text','tekst']};
 const IMP_LABEL={views:'Views',likes:'Likes',comments:'Comments',shares:'Shares',saves:'Saves',follows:'New followers',watch:'Avg watch',link:'Post link',date:'Posted',caption:'Caption'};
 const IMP_METRICS=['views','likes','comments','shares','saves','follows','watch'];
-const PLAT_NAME={ig:'Instagram',fb:'Facebook',tt:'TikTok'};
+const PLAT_NAME={ig:'Instagram',fb:'Facebook',tt:'TikTok',li:'LinkedIn page'};
 const normH=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function decodeBuf(buf){const b=new Uint8Array(buf);
  if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
@@ -1244,7 +1244,7 @@ function homeHTML(){
  const grp={late:[],today:[],week:[],later:[]};
  for(const t of pool){if(t.due&&t.due<tk)grp.late.push(t);else if(t.due===tk)grp.today.push(t);else if(t.due&&t.due<=addDays(tk,7))grp.week.push(t);else grp.later.push(t)}
  const dated=S.posts.filter(p=>isKey(p.date)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
- const ready=dated.filter(p=>p.status==='approved'&&p.date<=tk);
+ const ready=dated.filter(p=>p.status==='approved'&&p.date<=tk&&!((p.platforms||[]).length&&(p.platforms||[]).every(x=>x==='li')));
  const review=S.posts.filter(p=>p.status==='review').sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
  const upcoming=dated.filter(p=>p.status!=='posted'&&p.status!=='review'&&p.date>tk&&p.date<=soon);
  const needRes=dated.filter(p=>p.status==='posted'&&(p.platforms||[]).includes('tt')&&!num(((p.results||{}).tt||{}).views)&&((p.postedAt&&p.postedAt<=two)||(!p.postedAt&&p.date<=addDays(tk,-2))));
@@ -1533,7 +1533,7 @@ function fillEditor(){
  $('#e-format').innerHTML=FORMATS.map(f=>`<option>${f}</option>`).join('');
  const set=(id,v)=>{$('#'+id).value=v??''};
  set('e-idea',ED.idea);set('e-link',ED.link);set('e-like',ED.like);set('e-pillar',ED.pillar);set('e-format',FORMATS.includes(ED.format)?ED.format:'Reel');set('e-lang','en');
- $('#e-ig').checked=(ED.platforms||[]).includes('ig');$('#e-tt').checked=(ED.platforms||[]).includes('tt');$('#e-fb').checked=(ED.platforms||[]).includes('fb');
+ $('#e-ig').checked=(ED.platforms||[]).includes('ig');$('#e-tt').checked=(ED.platforms||[]).includes('tt');$('#e-fb').checked=(ED.platforms||[]).includes('fb');$('#e-li').checked=(ED.platforms||[]).includes('li');
  $('#e-owner').innerHTML=peopleOpts(lowerE(ED.owner));
  $('#e-tpl').innerHTML='<option value="">No format</option>'+templates().map(t=>`<option value="${esc(t.id)}">${esc(t.name)} · ${esc(t.format)}</option>`).join('');$('label[for=e-tpl]').hidden=$('#e-tpl').hidden=!!ED.id;
  $('#e-imgprev').innerHTML='';
@@ -1558,7 +1558,7 @@ function renderShots(){
 function readEditor(){
  const v=id=>$('#'+id).value;
  Object.assign(ED,{idea:v('e-idea'),link:v('e-link').trim(),like:v('e-like'),pillar:v('e-pillar'),format:v('e-format'),lang:'en',owner:lowerE(v('e-owner')),
-  platforms:[...($('#e-ig').checked?['ig']:[]),...($('#e-tt').checked?['tt']:[]),...($('#e-fb').checked?['fb']:[])],title:v('e-title').trim(),date:v('e-date'),status:v('e-status'),duration:v('e-dur'),
+  platforms:[...($('#e-ig').checked?['ig']:[]),...($('#e-tt').checked?['tt']:[]),...($('#e-fb').checked?['fb']:[]),...($('#e-li').checked?['li']:[])],title:v('e-title').trim(),date:v('e-date'),status:v('e-status'),duration:v('e-dur'),
   hook:v('e-hook'),cover:v('e-cover'),captionEn:v('e-capen'),captionNl:v('e-capnl'),hashtags:v('e-tags'),cta:v('e-cta'),why:v('e-why'),tips:v('e-tips'),keyword:v('e-keyword'),searchTerms:v('e-terms'),spoken:v('e-spoken'),altText:v('e-alt'),platSugg:v('e-platsugg'),sound:v('e-sound').trim(),soundSearch:v('e-soundsearch').trim(),soundNote:v('e-soundnote').trim(),time:v('e-time')||'18:00',postLinks:{ig:v('e-lig').trim(),tt:v('e-ltt').trim(),fb:v('e-lfb').trim()}});
  {const res={ig:{},tt:{},fb:{}};let any=false;$$('#e-results .rin').forEach(i=>{if(i.value!==''){const n=Math.max(0,Number(i.value)||0);res[i.dataset.rp][i.dataset.rk]=n;any=true}});ED.results=res;if(any&&!ED.resultsAt)ED.resultsAt=Date.now();if(!any)ED.resultsAt=0;}
  ED.shots=$$('#e-shots .srow').map(r=>({text:r.querySelector('.s-text').value,overlay:r.querySelector('.s-ov').value,done:r.querySelector('.s-done').checked}));
@@ -1896,7 +1896,7 @@ async function onPicked(d,tok){
 }
 
 /* ---------- new version check ---------- */
-const BUILD='2026-12-16-media';
+const BUILD='2026-12-21-linkedin';
 let verWarned=false;
 async function checkVersion(){if(verWarned)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){verWarned=true;$('#vnote').hidden=false}}catch(e){}}
 /* ---------- learning from edits ---------- */
