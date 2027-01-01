@@ -23,3 +23,4 @@ The Supabase Edge Functions and database schema are not in this repo.
 2. **Keep Context Clean**: Remind me to run `/clear` after completing a distinct feature or bug fix so the context window stays focused.
 3. **Update Documentation**: Whenever you add a new module, dependency, or architectural pattern, update the `Directory Structure` section in this `CLAUDE.md` file.
 4. **Atomic Changes**: Complete and test one logical change at a time rather than bundling unrelated edits.
+5. **Group Chats by Subject**: Name chats `[Category] Subject`; chats about this repo use `[Roef]`. When a new chat covers the same subject as an existing one, say so and suggest continuing in one of them, with a short handoff summary. Only archive the other chat after I agree.
