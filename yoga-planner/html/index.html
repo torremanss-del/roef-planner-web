@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Yoga Planner</title>
+  <meta name="description" content="Say how your body feels and get a yoga session that fits today.">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Sets light or dark before the first paint, so the page never flashes.
+    try { var t = (JSON.parse(localStorage.getItem("yoga-planner")) || {}).theme } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+</head>
+<body>
+  <!--
+    All five pages live in this one file, so the music never stops when you
+    move between them. Text you see here can be edited by hand. Anything with
+    a data-slot attribute is filled in by js/app.js.
+    Poses, feelings and sessions are in js/data.js.
+  -->
+  <div class="app" id="app">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="brand" href="#today">Yoga Planner</a>
+      <nav class="tabs" aria-label="Pages">
+        <a href="#today">Today</a>
+        <a href="#poses">Poses</a>
+        <a href="#build">Build</a>
+        <a href="#plan">Plan</a>
+        <a href="#progress">Progress</a>
+      </nav>
+      <div class="tools">
+        <span class="tools" data-slot="sound"></span>
+        <button class="round" data-do="theme" title="Light or dark">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+          <span class="sr">Switch between light and dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+
+      <!-- TODAY -->
+      <div class="today" data-page="today">
+        <section class="ask" aria-labelledby="ask-title">
+          <h1 id="ask-title">How does your body feel today?</h1>
+          <div class="feelings" role="group" aria-labelledby="ask-title" data-slot="feelings"></div>
+        </section>
+
+        <div class="stage-grid">
+          <section class="stage tone" id="stage" aria-labelledby="session-title">
+            <div class="figure">
+              <span data-slot="stage-number"></span>
+              <span data-slot="stage-photo"></span>
+            </div>
+            <div class="stage-foot">
+              <div>
+                <h2 id="session-title"></h2>
+                <p id="session-reason"></p>
+              </div>
+              <button class="button start" data-do="start-today">
+                <svg class="icon solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z"/></svg>Start
+              </button>
+            </div>
+          </section>
+
+          <aside class="side">
+            <fieldset>
+              <legend>Minutes</legend>
+              <div class="chips" data-slot="minutes"></div>
+            </fieldset>
+            <fieldset>
+              <legend>Anything sore?</legend>
+              <div class="chips" data-slot="sore"></div>
+            </fieldset>
+            <div class="side-list">
+              <h2>Your poses</h2>
+              <ol class="list" data-slot="session-list"></ol>
+              <button class="link" data-do="edit-today">Change these in Build</button>
+            </div>
+          </aside>
+        </div>
+
+        <div data-slot="planned"></div>
+
+        <section class="breath" id="breath" aria-labelledby="breath-title">
+          <div class="breath-text">
+            <h2 id="breath-title">Just breathe</h2>
+            <p>No mat, no time? Follow the circle for a few rounds.</p>
+            <div class="chips" role="group" aria-label="Breathing rhythm" data-slot="breaths"></div>
+            <p class="note" id="breath-note"></p>
+            <div class="row" data-slot="breath-buttons"></div>
+          </div>
+          <div class="lung" id="lung">
+            <i></i>
+            <p id="breath-step"><b>Ready</b></p>
+            <p class="note" id="breath-round"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- POSES -->
+      <div class="poses" data-page="poses" hidden>
+        <section class="poses-side">
+          <h1>Where do you want to feel it?</h1>
+          <div class="body" aria-hidden="true" data-slot="body"></div>
+          <div class="chips" role="group" aria-label="Part of the body" data-slot="areas"></div>
+        </section>
+        <section aria-live="polite">
+          <div class="bar" data-slot="poses-bar"></div>
+          <div class="grid" data-slot="poses-grid"></div>
+        </section>
+      </div>
+
+      <!-- BUILD -->
+      <div class="build" data-page="build" hidden>
+        <section class="build-top">
+          <div>
+            <h1>Build your own session</h1>
+            <p>Drag poses into the row, or tap the plus. Set how long you hold each one.</p>
+          </div>
+          <div class="build-total" data-slot="build-total"></div>
+        </section>
+        <ol class="row-drop" id="row" aria-label="Your session"></ol>
+        <form class="save" id="save">
+          <label for="session-name" class="sr">Session name</label>
+          <input id="session-name" class="input" placeholder="Name your session" maxlength="60">
+          <span class="row" data-slot="build-buttons"></span>
+          <span role="status" class="note" id="build-status"></span>
+        </form>
+        <section id="saved" hidden>
+          <h2>Saved sessions</h2>
+          <ul class="saved" data-slot="saved"></ul>
+        </section>
+        <section>
+          <h2>Poses</h2>
+          <div class="library" data-slot="library"></div>
+        </section>
+      </div>
+
+      <!-- PLAN -->
+      <div class="plan" data-page="plan" hidden>
+        <section class="build-top">
+          <div>
+            <h1>Your next seven days</h1>
+            <p>Pick a session for each day, then add the week to your calendar.</p>
+            <div class="row">
+              <button class="button" id="save-week" data-do="save-week">Save week to calendar</button>
+              <span class="note">An .ics file for Apple, Google or Outlook</span>
+            </div>
+          </div>
+          <div class="build-total">
+            <span data-slot="plan-total"></span>
+            <span>minutes this week</span>
+          </div>
+        </section>
+        <ol class="week" data-slot="week"></ol>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress" data-page="progress" hidden>
+        <h1>Your last thirty days</h1>
+        <div data-slot="sample"></div>
+        <div class="progress-grid">
+          <section class="goal" data-slot="goal"></section>
+          <section class="days" data-slot="days"></section>
+          <section data-slot="areas-chart"></section>
+          <section data-slot="after-chart"></section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p>General guidance, not medical advice. Stop if something hurts, and ask a professional about injuries or pregnancy.</p>
+      <p>Your data stays in this browser.</p>
+    </footer>
+  </div>
+
+  <div id="player"></div>
+  <dialog class="sheet" id="sheet" aria-labelledby="pose-title"></dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/dates.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/drag.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
