@@ -6,7 +6,7 @@ It comes in two versions that look and work the same.
 | Version | Where | Needs |
 |---|---|---|
 | Plain HTML, CSS and JavaScript | `html/` | Nothing. Open `html/index.html` in a browser. |
-| Next.js and TypeScript | everything else | Node.js 24 |
+| Next.js and TypeScript | everything else | Node.js (tested with 22.24) |
 
 ## Use the plain version
 
